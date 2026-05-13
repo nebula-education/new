@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Segment Techniques Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Questrial&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #151821;
+    --cream: #F0EBD8;
+    --grey: #8A8FA8;
+    --purple: #6B63E8;
+    --blue: #3CC4F5;
+    --amber: #E8A44A;
+    --violet: #9B6FE8;
+    --dark1: #1E2533;
+    --dark2: #1A1F2E;
+    --red: #E24B4A;
+    --green: #4CC97A;
+    --red-bg: #3D1F1F;
+    --green-bg: #1A3D2B;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--cream);
+    font-family: 'Questrial', sans-serif;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .scale-wrapper {
+    width: 820px;
+    transform-origin: center center;
+  }
+
+  .quiz-wrapper { width: 820px; max-width: 820px; }
+
+  .progress-bar {
+    width: 100%;
+    height: 4px;
+    background: var(--dark1);
+    border-radius: 2px;
+    margin-bottom: 36px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--purple), var(--blue));
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  /* ── STEP INDICATOR ── */
+  .step-indicator {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 32px;
+    justify-content: center;
+  }
+  .step-dot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--grey);
+  }
+  .step-dot .dot {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--dark1);
+    border: 2px solid var(--grey);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    transition: all 0.3s ease;
+  }
+  .step-dot.active .dot { background: var(--purple); border-color: var(--purple); color: white; }
+  .step-dot.done .dot { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+  .step-line { width: 60px; height: 2px; background: var(--dark1); border-radius: 1px; }
+
+  .screen { display: none; }
+  .screen.active { display: block; animation: fadeIn 0.4s ease; }
+
+  /* ── STEP 1: DRAG & DROP ── */
+  .step-title {
+    font-family: 'Lora', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--cream);
+    margin-bottom: 8px;
+  }
+  .step-subtitle {
+    font-size: 14px;
+    color: var(--cream);
+    margin-bottom: 28px;
+  }
+
+  /* Approaches to drag */
+  .approaches-pool {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 28px;
+    min-height: 50px;
+    padding: 16px;
+    background: var(--dark2);
+    border-radius: 12px;
+    border: 1px dashed rgba(107,99,232,0.3);
+  }
+
+  .approach-chip {
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--dark1);
+    border: 1.5px solid rgba(107,99,232,0.4);
+    color: var(--cream);
+    cursor: grab;
+    user-select: none;
+    transition: all 0.2s ease;
+  }
+
+  .approach-chip:hover { border-color: var(--purple); background: rgba(107,99,232,0.1); }
+  .approach-chip.dragging { opacity: 0.4; cursor: grabbing; }
+  .approach-chip.placed { display: none; }
+
+  /* Segment drop zones */
+  .segments-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .segment-zone {
+    background: var(--dark1);
+    border-radius: 14px;
+    border: 2px solid rgba(107,99,232,0.2);
+    padding: 16px;
+    min-height: 90px;
+    transition: all 0.2s ease;
+  }
+
+  .segment-zone.drag-over {
+    border-color: var(--purple);
+    background: rgba(107,99,232,0.08);
+  }
+
+  .segment-zone.matched {
+    border-color: var(--green);
+    background: rgba(76,201,122,0.07);
+  }
+
+  .zone-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .zone-np .zone-label { color: var(--blue); }
+  .zone-lo .zone-label { color: var(--purple); }
+  .zone-ca .zone-label { color: var(--violet); }
+  .zone-pr .zone-label { color: var(--amber); }
+
+  .zone-np { border-left: 4px solid var(--blue); }
+  .zone-lo { border-left: 4px solid var(--purple); }
+  .zone-ca { border-left: 4px solid var(--violet); }
+  .zone-pr { border-left: 4px solid var(--amber); }
+
+  .zone-content {
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+  }
+
+  .placed-chip {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--cream);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .zone-np .placed-chip { background: rgba(60,196,245,0.15); border: 1px solid rgba(60,196,245,0.4); }
+  .zone-lo .placed-chip { background: rgba(107,99,232,0.15); border: 1px solid rgba(107,99,232,0.4); }
+  .zone-ca .placed-chip { background: rgba(155,111,232,0.15); border: 1px solid rgba(155,111,232,0.4); }
+  .zone-pr .placed-chip { background: rgba(232,164,74,0.15); border: 1px solid rgba(232,164,74,0.4); }
+
+  .remove-chip {
+    cursor: pointer;
+    font-size: 14px;
+    opacity: 0.6;
+    line-height: 1;
+  }
+  .remove-chip:hover { opacity: 1; }
+
+  .zone-placeholder {
+    font-size: 12px;
+    color: rgba(138,143,168,0.4);
+  }
+
+  /* shake animation */
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+  }
+
+  .shake { animation: shake 0.4s ease; }
+
+  /* match feedback */
+  .match-status {
+    text-align: center;
+    font-size: 13px;
+    color: var(--grey);
+    margin-bottom: 16px;
+    min-height: 20px;
+  }
+  .match-status.success { color: var(--green); }
+  .match-status.error { color: var(--red); }
+
+  /* ── STEP 2: QUIZ ── */
+  .quiz-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+
+  .segment-tag {
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+
+  .counter { color: var(--grey); font-size: 13px; }
+
+  .question-text {
+    font-family: 'Lora', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--cream);
+    line-height: 1.4;
+    margin-bottom: 28px;
+  }
+
+  .answers {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  /* Flip card answer */
+  .answer-card {
+    perspective: 1400px;
+    cursor: pointer;
+    min-height: 130px;
+  }
+
+  .answer-card .flip-inner {
+    position: relative;
+    width: 100%;
+    min-height: 130px;
+    transition: transform 0.7s cubic-bezier(0.4, 0.0, 0.2, 1);
+    transform-style: preserve-3d;
+  }
+
+  .answer-card.flipped .flip-inner { transform: rotateY(180deg); }
+
+  .answer-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 12px;
+    padding: 18px 20px 18px 26px;
+    border: 1px solid rgba(107,99,232,0.2);
+    border-left: 5px solid var(--purple);
+    background: var(--dark1);
+    transition: border-color 0.25s ease, background 0.25s ease;
+  }
+
+  .answer-card:hover:not(.answered) .answer-face.front {
+    background: #232A3A;
+    border-color: var(--purple);
+  }
+
+  .answer-back {
+    transform: rotateY(180deg);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  /* Correct back face (green) */
+  .answer-back.correct {
+    background: var(--green-bg);
+    border-color: var(--green);
+    border-left-color: var(--green);
+  }
+
+  /* Wrong back face (red) */
+  .answer-back.wrong {
+    background: var(--red-bg);
+    border-color: var(--red);
+    border-left-color: var(--red);
+  }
+
+  .answer-back-icon {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .answer-back.correct .answer-back-icon {
+    background: rgba(76,201,122,0.25);
+    color: var(--green);
+  }
+
+  .answer-back.wrong .answer-back-icon {
+    background: rgba(226,75,74,0.25);
+    color: #F0A89A;
+  }
+
+  .answer-back-content {
+    flex: 1;
+  }
+
+  .answer-back-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--cream);
+    margin-bottom: 4px;
+  }
+
+  .answer-back.wrong .answer-back-title { color: #F0A89A; }
+  .answer-back.correct .answer-back-title { color: var(--green); }
+
+  .answer-back-desc {
+    font-size: 13.5px;
+    color: var(--cream);
+    line-height: 1.5;
+    opacity: 0.92;
+  }
+
+  /* Dimmed cards (after answer locked) */
+  .answer-card.dimmed {
+    opacity: 0.35;
+    cursor: default;
+    pointer-events: none;
+  }
+
+  .answer-card.answered { cursor: default; }
+  .answer-card.answered .answer-face.front { pointer-events: none; }
+
+  .answer-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--grey);
+    letter-spacing: 0.5px;
+    margin-bottom: 5px;
+  }
+
+  .answer-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--cream);
+    margin-bottom: 5px;
+  }
+
+  .answer-text {
+    font-size: 15px;
+    color: var(--cream);
+    line-height: 1.5;
+  }
+
+  .belongs-badge {
+    display: inline-block;
+    background: rgba(232,164,74,0.2);
+    border: 1px solid rgba(232,164,74,0.4);
+    color: var(--amber);
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  /* Buttons */
+  .nav-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+  }
+
+  .btn-primary {
+    background: var(--purple);
+    color: var(--cream);
+    border: none;
+    padding: 12px 28px;
+    border-radius: 30px;
+    font-family: 'Questrial', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .btn-primary:hover { background: #5a52d5; transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--grey);
+    border: 1px solid rgba(138,143,168,0.3);
+    padding: 12px 22px;
+    border-radius: 30px;
+    font-family: 'Questrial', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: none;
+  }
+
+  .btn-secondary:hover { border-color: var(--grey); color: var(--cream); }
+  .btn-secondary.visible { display: block; animation: fadeIn 0.3s ease; }
+
+  .btn-next { display: none; }
+  .btn-next.visible { display: block; animation: fadeIn 0.3s ease; }
+
+  /* Results */
+  .results-screen { display: none; text-align: center; padding: 60px 20px; }
+  .results-screen.visible { display: block; animation: fadeIn 0.5s ease; }
+  .results-icon { font-size: 56px; margin-bottom: 22px; }
+  .results-title { font-family: 'Lora', serif; font-size: 30px; font-weight: 700; color: var(--cream); margin-bottom: 14px; }
+  .results-sub { font-size: 15px; color: var(--grey); margin-bottom: 36px; line-height: 1.7; max-width: 480px; margin-left: auto; margin-right: auto; }
+  .score-badge {
+    display: inline-block;
+    background: var(--purple);
+    color: var(--cream);
+    padding: 12px 36px;
+    border-radius: 30px;
+    font-family: 'Lora', serif;
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 28px;
+  }
+  .btn-restart {
+    background: transparent;
+    color: var(--blue);
+    border: 1px solid var(--blue);
+    padding: 12px 28px;
+    border-radius: 30px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: 'Questrial', sans-serif;
+  }
+  .btn-restart:hover { background: var(--blue); color: var(--bg); }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .quiz-slide { animation: fadeIn 0.4s ease; }
+
+  /* ── INTRO SCREEN ── */
+  .intro-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 48px 20px;
+    animation: fadeIn 0.5s ease;
+  }
+  .intro-title {
+    font-family: 'Lora', serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--cream);
+    margin-bottom: 16px;
+    line-height: 1.25;
+  }
+  .intro-task-box {
+    background: var(--dark1);
+    border-left: 4px solid var(--purple);
+    border-radius: 12px;
+    padding: 20px 24px;
+    max-width: 580px;
+    width: 100%;
+    margin-bottom: 28px;
+    text-align: left;
+  }
+  .intro-task-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--purple);
+    margin-bottom: 8px;
+  }
+  .intro-task-text {
+    font-size: 15px;
+    color: var(--cream);
+    line-height: 1.6;
+  }
+  .intro-steps {
+    display: flex;
+    gap: 14px;
+    max-width: 580px;
+    width: 100%;
+    margin-bottom: 40px;
+  }
+  .intro-step {
+    flex: 1;
+    background: var(--dark1);
+    border-radius: 12px;
+    padding: 16px 18px;
+    text-align: left;
+    border-top: 3px solid var(--purple);
+  }
+  .intro-step-num {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--purple);
+    margin-bottom: 6px;
+  }
+  .intro-step-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--cream);
+    margin-bottom: 4px;
+  }
+  .intro-step-desc {
+    font-size: 13px;
+    color: var(--grey);
+    line-height: 1.5;
+  }
+  .intro-meta {
+    display: flex;
+    gap: 24px;
+    justify-content: center;
+    margin-bottom: 36px;
+    flex-wrap: wrap;
+  }
+  .intro-meta-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--grey);
+  }
+  .intro-meta-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--purple);
+  }
+  .btn-start {
+    background: var(--purple);
+    color: var(--cream);
+    border: none;
+    padding: 14px 40px;
+    border-radius: 30px;
+    font-family: 'Questrial', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .btn-start:hover { background: #5a52d5; transform: translateY(-2px); }
+  .btn-finish {
+    background: linear-gradient(135deg, var(--purple), var(--blue));
+    color: var(--cream);
+    border: none;
+    padding: 14px 44px;
+    border-radius: 30px;
+    font-family: 'Questrial', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    margin-top: 12px;
+  }
+  .btn-finish:hover { opacity: 0.88; transform: translateY(-2px); }
+</style>
+</head>
+<body>
+<div class="scale-wrapper" id="scaleWrapper">
+
+<div id="introScreen" class="intro-screen">
+  <h1 class="intro-title">Segment & Technique Match</h1>
+  <div class="intro-task-box">
+    <div class="intro-task-label">Your task</div>
+    <div class="intro-task-text">Each client segment needs a different approach. In this activity you'll first match trust strategies to the right segments — then identify which technique is the wrong fit for each one.</div>
+  </div>
+  <div class="intro-steps">
+    <div class="intro-step">
+      <div class="intro-step-num">Step 1</div>
+      <div class="intro-step-title">Drag & drop</div>
+      <div class="intro-step-desc">Match each trust-building approach to the correct client segment.</div>
+    </div>
+    <div class="intro-step">
+      <div class="intro-step-num">Step 2</div>
+      <div class="intro-step-title">Spot the wrong fit</div>
+      <div class="intro-step-desc">For each segment, choose the technique that doesn't belong.</div>
+    </div>
+  </div>
+  <div class="intro-meta">
+    <div class="intro-meta-item"><div class="intro-meta-dot"></div>2 steps</div>
+    <div class="intro-meta-item"><div class="intro-meta-dot"></div>4 segments</div>
+    <div class="intro-meta-item"><div class="intro-meta-dot"></div>Retry until correct</div>
+  </div>
+  <button class="btn-start" onclick="startActivity()">Start →</button>
+</div>
+
+<div id="quizWrapper" class="quiz-wrapper" style="display:none;">
+  <div class="progress-bar">
+    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+  </div>
+
+  <div class="step-indicator">
+    <div class="step-dot active" id="stepDot1">
+      <div class="dot">1</div>
+      <span>Match the segments</span>
+    </div>
+    <div class="step-line"></div>
+    <div class="step-dot" id="stepDot2">
+      <div class="dot">2</div>
+      <span>Spot the wrong fit</span>
+    </div>
+  </div>
+
+  <!-- SCREEN 1: DRAG & DROP -->
+  <div class="screen active" id="screen1">
+    <div class="step-subtitle">Drag each approach to the correct segment.</div>
+
+    <div class="segments-grid">
+      <div class="segment-zone zone-np" data-correct="0" id="zone-0">
+        <div class="zone-label">Non-Payer</div>
+        <div class="zone-content" id="zone-content-0">
+          <span class="zone-placeholder">Drop here</span>
+        </div>
+      </div>
+      <div class="segment-zone zone-lo" data-correct="1" id="zone-1">
+        <div class="zone-label">Low</div>
+        <div class="zone-content" id="zone-content-1">
+          <span class="zone-placeholder">Drop here</span>
+        </div>
+      </div>
+      <div class="segment-zone zone-ca" data-correct="2" id="zone-2">
+        <div class="zone-label">Casual</div>
+        <div class="zone-content" id="zone-content-2">
+          <span class="zone-placeholder">Drop here</span>
+        </div>
+      </div>
+      <div class="segment-zone zone-pr" data-correct="3" id="zone-3">
+        <div class="zone-label">Promising</div>
+        <div class="zone-content" id="zone-content-3">
+          <span class="zone-placeholder">Drop here</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="match-status" id="matchStatus"></div>
+
+    <div class="approaches-pool" id="approachesPool">
+      <div class="approach-chip" draggable="true" data-id="0">Build trust through proof and immediacy</div>
+      <div class="approach-chip" draggable="true" data-id="2">Build trust through experience and emotional engagement</div>
+      <div class="approach-chip" draggable="true" data-id="3">Build trust through depth and continuity</div>
+      <div class="approach-chip" draggable="true" data-id="1">Build trust through structure and control</div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn-primary" id="btnStep2" disabled onclick="goToStep2()">Continue →</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 2: QUIZ -->
+  <div class="screen" id="screen2">
+    <div id="quizContainer"></div>
+  </div>
+
+  <!-- SCREEN 3: RESULTS -->
+  <div class="screen" id="screen3">
+    <div class="results-screen visible">
+      <div class="results-icon">✨</div>
+      <div class="results-title" id="resTitle">Well done!</div>
+      <div class="results-sub" id="resSub">You clearly understand which techniques work best for each segment.</div>
+      <button class="btn-finish" onclick="restartAll()">Finish</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- end quizWrapper -->
+
+<script>
+// ── STEP 1: DRAG & DROP ──────────────────────────────────────
+const approachTexts = [
+  'Build trust through proof and immediacy',
+  'Build trust through structure and control',
+  'Build trust through experience and emotional engagement',
+  'Build trust through depth and continuity'
+];
+
+let zoneState = [null, null, null, null]; // which chip is in each zone
+let matchedCount = 0;
+let draggedId = null;
+
+function initDragDrop() {
+  const chips = document.querySelectorAll('.approach-chip');
+  const zones = document.querySelectorAll('.segment-zone');
+
+  chips.forEach(chip => {
+    chip.addEventListener('dragstart', e => {
+      draggedId = chip.dataset.id;
+      chip.classList.add('dragging');
+    });
+    chip.addEventListener('dragend', () => {
+      chip.classList.remove('dragging');
+    });
+  });
+
+  zones.forEach(zone => {
+    zone.addEventListener('dragover', e => {
+      e.preventDefault();
+      zone.classList.add('drag-over');
+    });
+
+    zone.addEventListener('dragleave', () => {
+      zone.classList.remove('drag-over');
+    });
+
+    zone.addEventListener('drop', e => {
+      e.preventDefault();
+      zone.classList.remove('drag-over');
+
+      const zoneIdx = parseInt(zone.id.split('-')[1]);
+      const correctId = parseInt(zone.dataset.correct);
+      const droppedId = parseInt(draggedId);
+
+      // Already has something
+      if (zoneState[zoneIdx] !== null) return;
+
+      if (droppedId === correctId) {
+        // Correct match
+        zoneState[zoneIdx] = droppedId;
+        matchedCount++;
+
+        // Hide from pool
+        const chip = document.querySelector(`.approach-chip[data-id="${droppedId}"]`);
+        chip.classList.add('placed');
+
+        // Show in zone
+        const content = document.getElementById(`zone-content-${zoneIdx}`);
+        content.innerHTML = `
+          <div class="placed-chip">
+            ${approachTexts[droppedId]}
+            <span class="remove-chip" onclick="removeChip(${zoneIdx}, ${droppedId})">✕</span>
+          </div>
+        `;
+
+        zone.classList.add('matched');
+
+        const status = document.getElementById('matchStatus');
+        if (matchedCount === 4) {
+          status.textContent = '✓ All matched! Continue to Step 2.';
+          status.className = 'match-status success';
+          document.getElementById('btnStep2').disabled = false;
+          document.getElementById('progressFill').style.width = '25%';
+        } else {
+          status.textContent = `${matchedCount} / 4 matched`;
+          status.className = 'match-status';
+        }
+      } else {
+        // Wrong — shake the zone
+        zone.classList.add('shake');
+        setTimeout(() => zone.classList.remove('shake'), 400);
+
+        const status = document.getElementById('matchStatus');
+        status.textContent = 'Not quite — try a different segment';
+        status.className = 'match-status error';
+        setTimeout(() => {
+          if (status.className === 'match-status error') {
+            status.textContent = matchedCount > 0 ? `${matchedCount} / 4 matched` : '';
+            status.className = 'match-status';
+          }
+        }, 1500);
+      }
+    });
+  });
+}
+
+function removeChip(zoneIdx, chipId) {
+  zoneState[zoneIdx] = null;
+  matchedCount--;
+
+  // Show chip back in pool
+  const chip = document.querySelector(`.approach-chip[data-id="${chipId}"]`);
+  chip.classList.remove('placed');
+
+  // Clear zone
+  const content = document.getElementById(`zone-content-${zoneIdx}`);
+  content.innerHTML = `<span class="zone-placeholder">Drop here</span>`;
+
+  const zone = document.getElementById(`zone-${zoneIdx}`);
+  zone.classList.remove('matched');
+
+  document.getElementById('btnStep2').disabled = true;
+  document.getElementById('matchStatus').textContent = `${matchedCount} / 4 matched`;
+  document.getElementById('matchStatus').className = 'match-status';
+}
+
+function goToStep2() {
+  document.getElementById('screen1').classList.remove('active');
+  document.getElementById('screen2').classList.add('active');
+  document.getElementById('stepDot1').classList.remove('active');
+  document.getElementById('stepDot1').classList.add('done');
+  document.getElementById('stepDot1').querySelector('.dot').textContent = '✓';
+  document.getElementById('stepDot2').classList.add('active');
+  document.getElementById('progressFill').style.width = '50%';
+  renderQuestion();
+}
+
+// ── STEP 2: QUIZ ──────────────────────────────────────────────
+const questions = [
+  {
+    segment: "Non-Payer",
+    segmentColor: "#3CC4F5",
+    segmentTextColor: "#151821",
+    counter: "Question 1 of 4",
+    question: "Which technique is the wrong fit for this segment?",
+    options: [
+      {
+        letter: "A",
+        label: "Continuity across sessions",
+        desc: "Reference what the client shared in earlier sessions and build each message on top of that shared history.",
+        isWrongFit: true,
+        belongsTo: "Promising",
+        correctTitle: "Correct!",
+        correctDesc: "This is a Promising-level technique. A Non-Payer is in their first session — there's no shared history yet to build on."
+      },
+      {
+        letter: "B",
+        label: "Proof & immediacy",
+        desc: "Give emotional validation and a first insight right away — the session must feel active from the very first message.",
+        isWrongFit: false,
+        belongsTo: "Non-Payer",
+        wrongTitle: "Not quite",
+        wrongDesc: "This is exactly what a Non-Payer needs. They're still deciding if the session is real — a quick first insight shows them it is."
+      },
+      {
+        letter: "C",
+        label: "Exploratory approach",
+        desc: "Ask the client a question about their context — make the interaction feel personal, not generic.",
+        isWrongFit: false,
+        belongsTo: "Non-Payer",
+        wrongTitle: "Not quite",
+        wrongDesc: "This works well for a Non-Payer. Asking about their context right away makes the session feel personal, not like a script."
+      }
+    ]
+  },
+  {
+    segment: "Low",
+    segmentColor: "#6B63E8",
+    segmentTextColor: "#F0EBD8",
+    counter: "Question 2 of 4",
+    question: "Which technique is the wrong fit for this segment?",
+    options: [
+      {
+        letter: "A",
+        label: "Symptom → Cause → Direction",
+        desc: "Explain what's happening and why, then give one clear next step.",
+        isWrongFit: false,
+        belongsTo: "Low",
+        wrongTitle: "Not quite",
+        wrongDesc: "This is the main structure for Low clients. They want to feel that time and money are used efficiently — clear cause and a next step give them exactly that."
+      },
+      {
+        letter: "B",
+        label: "Personalized healing metaphor",
+        desc: "Use a vivid personal image to help the client emotionally feel the meaning of their situation.",
+        isWrongFit: true,
+        belongsTo: "Casual / Promising",
+        correctTitle: "Correct!",
+        correctDesc: "Metaphors and imagery work for Casual or Promising clients. A Low client wants structure and a clear answer — a vivid image without a next step feels like wasted time."
+      },
+      {
+        letter: "C",
+        label: "Positive framing",
+        desc: "End with a grounded sense of direction or relief — realistic, not exaggerated.",
+        isWrongFit: false,
+        belongsTo: "Low",
+        wrongTitle: "Not quite",
+        wrongDesc: "This fits Low clients. Leaving them with a sense of direction — without overpromising — is exactly what builds trust at this stage."
+      }
+    ]
+  },
+  {
+    segment: "Casual",
+    segmentColor: "#9B6FE8",
+    segmentTextColor: "#F0EBD8",
+    counter: "Question 3 of 4",
+    question: "Which technique is the wrong fit for this segment?",
+    options: [
+      {
+        letter: "A",
+        label: "Sensory & visual metaphor",
+        desc: "Use vivid, image-based language so the client feels the situation — not just understands it.",
+        isWrongFit: false,
+        belongsTo: "Casual",
+        wrongTitle: "Not quite",
+        wrongDesc: "Imagery is what Casual clients respond to. They don't just want an answer — they want to feel the situation, and vivid language is what makes the reading land."
+      },
+      {
+        letter: "B",
+        label: "Interactive choice",
+        desc: "Invite the client to choose the direction of the session — it makes the reading feel alive and co-created.",
+        isWrongFit: false,
+        belongsTo: "Casual",
+        wrongTitle: "Not quite",
+        wrongDesc: "This fits Casual clients well. Letting them choose the direction makes the session feel personal and alive — exactly what they're looking for."
+      },
+      {
+        letter: "C",
+        label: "Empathic confrontation",
+        desc: "Gently but honestly challenge the client when their expectations don't match what the reading shows.",
+        isWrongFit: true,
+        belongsTo: "Promising",
+        correctTitle: "Correct!",
+        correctDesc: "This belongs to Promising clients — it only works after deep trust is already built. With a Casual client this kind of challenge can feel sharp or unwelcome."
+      }
+    ]
+  },
+  {
+    segment: "Promising",
+    segmentColor: "#1A2F2F",
+    segmentTextColor: "#3CC4F5",
+    counter: "Question 4 of 4",
+    question: "Which technique is the wrong fit for this segment?",
+    options: [
+      {
+        letter: "A",
+        label: "Permission-based exploration",
+        desc: "Before going deeper into sensitive territory, check in with the client first — make sure they feel ready and in control.",
+        isWrongFit: false,
+        belongsTo: "Promising",
+        wrongTitle: "Not quite",
+        wrongDesc: "This is essential for Promising clients. The work goes deep here — checking in first makes sure they feel ready, not pushed."
+      },
+      {
+        letter: "B",
+        label: "Visible expert tools",
+        desc: "Make the process feel real by clearly naming the cards, tools, or method you are using — this builds credibility fast.",
+        isWrongFit: true,
+        belongsTo: "Non-Payer",
+        correctTitle: "Correct!",
+        correctDesc: "This belongs to Non-Payer. A Promising client is already past the proving stage — they want depth and continuity, not the basics of showing the session is real."
+      },
+      {
+        letter: "C",
+        label: "Empathic confrontation",
+        desc: "Gently but honestly challenge the client when their expectations don't match what the reading shows.",
+        isWrongFit: false,
+        belongsTo: "Promising",
+        wrongTitle: "Not quite",
+        wrongDesc: "This is a Promising-level technique — it only works once trust is built. It pushes the client toward real reflection without breaking the connection."
+      }
+    ]
+  }
+];
+
+let currentQ = 0;
+let score = 0;
+let answered = false;
+
+function renderQuestion() {
+  const q = questions[currentQ];
+  answered = false;
+
+  const progress = 50 + ((currentQ / questions.length) * 50);
+  document.getElementById('progressFill').style.width = `${progress}%`;
+
+  const html = `
+    <div class="quiz-slide">
+      <div class="quiz-header">
+        <span class="segment-tag" style="background:${q.segmentColor}; color:${q.segmentTextColor}">${q.segment}</span>
+        <span class="counter">${q.counter}</span>
+      </div>
+      <div class="question-text">${q.question}</div>
+      <div class="answers">
+        ${q.options.map((opt, i) => {
+          const backTitle = opt.isWrongFit ? opt.correctTitle : opt.wrongTitle;
+          const backDesc = opt.isWrongFit ? opt.correctDesc : opt.wrongDesc;
+          const backClass = opt.isWrongFit ? 'correct' : 'wrong';
+          const backIcon = opt.isWrongFit ? '✓' : '✕';
+          return `
+          <div class="answer-card" id="card-${i}" onclick="handleAnswer(${i})">
+            <div class="flip-inner">
+              <div class="answer-face front">
+                <div class="answer-label">Option ${opt.letter}</div>
+                <div class="answer-name">${opt.label}</div>
+                <div class="answer-text">${opt.desc}</div>
+              </div>
+              <div class="answer-face answer-back ${backClass}">
+                <div class="answer-back-icon">${backIcon}</div>
+                <div class="answer-back-content">
+                  <div class="answer-back-title">${backTitle}</div>
+                  <div class="answer-back-desc">${backDesc}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `}).join('')}
+      </div>
+      <div class="nav-buttons">
+        <button class="btn-secondary" id="btnTryAgain" onclick="tryAgain()">Try again</button>
+        <button class="btn-primary btn-next" id="btnNext" onclick="nextQuestion()">
+          ${currentQ < questions.length - 1 ? 'Next →' : 'See results'}
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('quizContainer').innerHTML = html;
+}
+
+function handleAnswer(selectedIdx) {
+  if (answered) return;
+  answered = true;
+
+  const q = questions[currentQ];
+  const opt = q.options[selectedIdx];
+
+  // Flip the selected card
+  const card = document.getElementById(`card-${selectedIdx}`);
+  card.classList.add('flipped', 'answered');
+
+  // Disable all cards from further interaction
+  q.options.forEach((_, i) => {
+    document.getElementById(`card-${i}`).classList.add('answered');
+  });
+
+  // Dim others
+  q.options.forEach((_, i) => {
+    if (i !== selectedIdx) document.getElementById(`card-${i}`).classList.add('dimmed');
+  });
+
+  if (opt.isWrongFit) {
+    // Correct answer
+    score++;
+    document.getElementById('btnNext').classList.add('visible');
+  } else {
+    // Wrong answer — show Try again
+    document.getElementById('btnTryAgain').classList.add('visible');
+  }
+}
+
+function tryAgain() {
+  answered = false;
+  const q = questions[currentQ];
+
+  q.options.forEach((_, i) => {
+    const card = document.getElementById(`card-${i}`);
+    card.classList.remove('answered', 'dimmed', 'flipped');
+  });
+
+  document.getElementById('btnTryAgain').classList.remove('visible');
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ < questions.length) {
+    renderQuestion();
+  } else {
+    showResults();
+  }
+}
+
+function showResults() {
+  document.getElementById('screen2').classList.remove('active');
+  document.getElementById('screen3').classList.add('active');
+  document.getElementById('stepDot2').classList.remove('active');
+  document.getElementById('stepDot2').classList.add('done');
+  document.getElementById('stepDot2').querySelector('.dot').textContent = '✓';
+  document.getElementById('progressFill').style.width = '100%';
+}
+
+function startActivity() {
+  document.getElementById('introScreen').style.display = 'none';
+  document.getElementById('quizWrapper').style.display = 'block';
+}
+
+function restartAll() {
+  currentQ = 0; score = 0; answered = false;
+  matchedCount = 0; zoneState = [null, null, null, null];
+
+  document.getElementById('stepDot1').className = 'step-dot active';
+  document.getElementById('stepDot1').querySelector('.dot').textContent = '1';
+  document.getElementById('stepDot2').className = 'step-dot';
+  document.getElementById('stepDot2').querySelector('.dot').textContent = '2';
+
+  document.getElementById('screen1').classList.add('active');
+  document.getElementById('screen2').classList.remove('active');
+  document.getElementById('screen3').classList.remove('active');
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('btnStep2').disabled = true;
+  document.getElementById('matchStatus').textContent = '';
+  document.getElementById('matchStatus').className = 'match-status';
+
+  // Reset zones
+  [0,1,2,3].forEach(i => {
+    const content = document.getElementById(`zone-content-${i}`);
+    content.innerHTML = `<span class="zone-placeholder">Drop here</span>`;
+    document.getElementById(`zone-${i}`).classList.remove('matched', 'shake');
+  });
+
+  // Reset chips
+  document.querySelectorAll('.approach-chip').forEach(chip => {
+    chip.classList.remove('placed', 'dragging');
+  });
+
+  document.getElementById('quizWrapper').style.display = 'none';
+  document.getElementById('introScreen').style.display = 'flex';
+}
+
+initDragDrop();
+</script>
+</div>
+
+<script>
+function scaleQuiz() {
+  var wrapper = document.getElementById('scaleWrapper');
+  if (!wrapper) return;
+  var scaleX = window.innerWidth / 860;
+  var scaleY = window.innerHeight / wrapper.scrollHeight;
+  var scale = Math.min(scaleX, scaleY, 1);
+  wrapper.style.transform = 'scale(' + scale + ')';
+}
+window.addEventListener('load', scaleQuiz);
+window.addEventListener('resize', scaleQuiz);
+</script>
+</body>
+</html>
